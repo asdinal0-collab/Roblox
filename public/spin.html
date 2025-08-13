@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Spin Wheel</title>
+<style>
+body {
+  font-family: Arial, sans-serif;
+  text-align: center;
+  background: #130e0e;
+  margin: 0;
+  padding: 50px 0;
+}
+
+h1 { color: #e4002b; margin-bottom: 20px; }
+
+#wheelCanvas {
+  background: url('images/background(2).png') no-repeat center center;
+  background-size: cover; /* fill canvas */
+  border: 8px solid #e4002b;
+  border-radius: 25%;
+}
+
+
+
+#spinBtn {
+  margin-top: 200px;
+  padding: 15px 30px;
+  font-size: 18px;
+  background-color: #e4002b;
+  color: white;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: transform 0.2s;
+}
+#spinBtn:hover {
+  transform: scale(1.05);
+  background-color: #c20024;
+}
+
+/* Right-side arrow */
+.arrow {
+  position: relative;
+  margin-top: -230px; /* aligns with center of wheel */
+  margin-left: 635px; /* wheel radius + some offset */
+  width: 0;
+  height: 0;
+  border-top: 20px solid transparent;
+  border-bottom: 20px solid transparent;
+  border-right: 30px solid #e4002b; /* points right */
+  z-index: 10;
+}
+
+#result {
+  margin-top: 25px;
+  font-size: 22px;
+  color: #e4002b;
+  font-weight: bold;
+}
+</style>
+</head>
+<body>
+
+<h1>Spin to Win!</h1>
+<canvas id="wheelCanvas" width="400" height="400"></canvas>
+<div class="arrow"></div>
+<button id="spinBtn">Spin</button>
+<div id="result"></div>
+
+<script>
+    const bgImg = new Image();
+bgImg.src = "images/background(2).png"; // your background image path
+
+const prizes = [
+  {name:"Racoon", color:"#FFCCCC", img:"prizes/racoon.png"},
+  {name:"Kitsune", color:"#CCFFCC", img:"prizes/kitsune.png"},
+  {name:"Mimic Octopus", color:"#CCCCFF", img:"prizes/mimic-octopus.png"},
+  {name:"Dragon Fly", color:"#FFCCFF", img:"prizes/dragonfly.png"},
+  {name:"1000 Robux", color:"#FFFFCC", img:"prizes/1000robux.png"},
+  {name:"T-Rex", color:"#CCFFFF", img:"prizes/trex.png"},
+  {name:"Disco Bee", color:"#FFDACC", img:"prizes/disco-bee.png"}
+];
+
+
+const canvas = document.getElementById('wheelCanvas');
+const ctx = canvas.getContext('2d');
+const centerX = canvas.width/2;
+const centerY = canvas.height/2;
+const radius = 150;
+const angleStep = 2 * Math.PI / prizes.length;
+const prizeImages = [];
+let loadedCount = 0;
+
+prizes.forEach((p, i) => {
+  const img = new Image();
+  img.src = p.img;
+  img.onload = () => {
+    loadedCount++;
+    if (loadedCount === prizes.length) {
+      drawWheel(); // draw only after all images are loaded
+    }
+  };
+  prizeImages.push(img);
+});
+
+
+
+function drawWheel(rotation=0) {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  for(let i=0; i<prizes.length; i++){
+    let startAngle = i*angleStep + rotation;
+    let endAngle = startAngle + angleStep;
+
+    // Draw slice
+    ctx.beginPath();
+    ctx.moveTo(centerX, centerY);
+    ctx.arc(centerX, centerY, radius, startAngle, endAngle);
+    ctx.fillStyle = prizes[i].color;
+    ctx.fill();
+    ctx.stroke();
+    const bgImg = new Image();
+bgImg.src = "images/background(2).png"; // relative to your HTML file
+
+
+    // Draw preloaded image in middle of slice
+    const img = prizeImages[i];
+    if(img.complete){ // make sure image is loaded
+      const theta = (startAngle + endAngle)/2;
+      const x = centerX + Math.cos(theta) * (radius/2) - 25;
+      const y = centerY + Math.sin(theta) * (radius/2) - 25;
+      ctx.drawImage(img, x, y, 50, 50);
+    }
+  }
+}
+
+
+
+drawWheel();
+
+// Spin button
+const btn = document.getElementById('spinBtn');
+const resultDiv = document.getElementById('result');
+
+btn.addEventListener('click', ()=>{
+  let rotation = Math.random() * 2*Math.PI + 4*Math.PI; // spin 2+ rounds
+  let duration = 4000; // 4 seconds
+  let start = null;
+  const startRotation = 0;
+
+  function animate(timestamp){
+    if(!start) start = timestamp;
+    const progress = timestamp - start;
+    const eased = easeOutCubic(progress/duration);
+    drawWheel(startRotation + rotation*eased);
+    if(progress < duration){
+      requestAnimationFrame(animate);
+    } else {
+      // calculate winning prize
+      let finalRotation = (startRotation + rotation) % (2*Math.PI);
+      let index = prizes.length - 1 - Math.floor(finalRotation / angleStep);
+      if(index < 0) index += prizes.length;
+      resultDiv.innerText = `You won: ${prizes[index].name}`;
+    }
+  }
+
+  requestAnimationFrame(animate);
+});
+
+function easeOutCubic(t){ return (--t)*t*t+1; }
+
+</script>
+
+</body>
+</html>
